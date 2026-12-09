@@ -159,15 +159,14 @@ import {
   serializeHydrationState,
 } from '@/helpers/hydration-state'
 import {
-  type ResponsePropertyLink,
+  getIdFromHash,
   getIdFromUrl,
-  getResponsePropertyFromUrl,
+  getOperationPropertyFromUrl,
   makeHrefFromId,
   makeUrlFromId,
   matchesBasePath,
   redirectUrl,
   resolveHashPrefix,
-  setResponsePropertyInUrl,
   type WebhookRedirectSource,
 } from '@/helpers/id-routing'
 import {
@@ -196,7 +195,12 @@ import {
   type NormalizedConfiguration,
 } from '@/helpers/normalize-configurations'
 import { resolveIntersectingEntry } from '@/helpers/resolve-intersecting-entry'
-import { RESPONSE_PROPERTY_TARGET } from '@scalar/blocks/operation/reference'
+import {
+  type OperationPropertyLink,
+  RESPONSE_PROPERTY_TARGET,
+  SCHEMA_ANCHOR_PARAM,
+  setOperationPropertyInUrl,
+} from '@scalar/blocks/operation/reference'
 import { safeDeepClone } from '@/helpers/safe-deep-clone'
 import { toStoreDocumentTypes } from '@/helpers/to-store-document-types'
 import { useDocumentEnvironment } from '@/helpers/use-document-environment'
@@ -280,7 +284,7 @@ provideUseId(() => useId())
  * be called twice on one page, and two references must not share expansion.
  */
 const expansion = useSchemaExpansion(scrollTargetId)
-const responsePropertyTarget = shallowRef<ResponsePropertyLink>()
+const responsePropertyTarget = shallowRef<OperationPropertyLink>()
 provide(RESPONSE_PROPERTY_TARGET, responsePropertyTarget)
 
 // ---------------------------------------------------------------------------
@@ -326,10 +330,11 @@ if (
       idFromUrl,
       configList.value[apiParam].config.pathRouting?.basePath,
       isMultiDocument.value,
-      getResponsePropertyFromUrl(
+      getOperationPropertyFromUrl(
         url,
         isMultiDocument.value ? undefined : apiParam,
       ),
+      url.searchParams.has(SCHEMA_ANCHOR_PARAM),
     )
     if (newUrl) {
       newUrl.searchParams.delete('api')
@@ -539,12 +544,17 @@ if (
   )
   if (newPath) {
     const currentUrl = new URL(window.location.href)
-    const responseProperty = getResponsePropertyFromUrl(currentUrl, undefined)
-    const redirected = responseProperty
-      ? new URL(newPath, currentUrl)
-      : undefined
+    const responseProperty = getOperationPropertyFromUrl(currentUrl, undefined)
+    const schemaAnchor = currentUrl.searchParams.get(SCHEMA_ANCHOR_PARAM)
+    const redirected =
+      responseProperty || schemaAnchor
+        ? new URL(newPath, currentUrl)
+        : undefined
     if (redirected) {
-      setResponsePropertyInUrl(redirected, responseProperty)
+      setOperationPropertyInUrl(redirected, responseProperty)
+      if (schemaAnchor) {
+        redirected.searchParams.set(SCHEMA_ANCHOR_PARAM, schemaAnchor)
+      }
     }
     window.history.replaceState({}, '', redirected ?? newPath)
   }
@@ -559,7 +569,8 @@ function syncSlugAndUrlWithDocument(
   slug: string,
   elementId: string | undefined,
   config: ApiReferenceConfigurationRaw,
-  responseProperty?: ResponsePropertyLink,
+  responseProperty?: OperationPropertyLink,
+  schemaAnchor = false,
 ) {
   // We create a new URL and go to the root element if an ID is not provided
   const url = makeUrlFromId(
@@ -567,6 +578,7 @@ function syncSlugAndUrlWithDocument(
     config.pathRouting?.basePath ?? inferredHashBasePath.value,
     isMultiDocument.value,
     responseProperty,
+    schemaAnchor,
   )
 
   if (config.urlRouting !== false && url) {
@@ -1172,12 +1184,19 @@ const scrollToLazyElement = (
   {
     focusTarget,
     responseProperty,
-  }: { focusTarget?: boolean; responseProperty?: ResponsePropertyLink } = {},
+    schemaAnchor,
+  }: {
+    focusTarget?: boolean
+    responseProperty?: OperationPropertyLink
+    schemaAnchor?: boolean
+  } = {},
 ): void => {
   setBreadcrumb(id)
   sidebarState.setSelected(id)
   _scrollToLazy(id, sidebarState.setExpanded, sidebarState.getEntryById, {
     focusTarget,
+    root: referenceLayout.value,
+    schemaAnchor,
     response: responseProperty && {
       link: responseProperty,
       target: responsePropertyTarget,
@@ -1527,7 +1546,8 @@ const preloadDocumentsWhenIdle = () => {
 const changeSelectedDocument = async (
   slug: string,
   elementId?: string | undefined,
-  responseProperty?: ResponsePropertyLink,
+  responseProperty?: OperationPropertyLink,
+  schemaAnchor = false,
 ) => {
   const normalized = configList.value[slug]
 
@@ -1548,7 +1568,13 @@ const changeSelectedDocument = async (
   const onDocumentSelectPromise = config.onDocumentSelect?.()
 
   // Set the active slug and update any routing
-  syncSlugAndUrlWithDocument(slug, elementId, config, responseProperty)
+  syncSlugAndUrlWithDocument(
+    slug,
+    elementId,
+    config,
+    responseProperty,
+    schemaAnchor,
+  )
 
   // Sync the modal to the new document without naming an operation. Leaving path and
   // method out resolves them to the document's first operation instead of a route that
@@ -1613,7 +1639,7 @@ const changeSelectedDocument = async (
     if (hydratedFirstTagId) {
       sidebarState.setExpanded(hydratedFirstTagId, false)
     }
-    scrollToLazyElement(scrollTargetId, { responseProperty })
+    scrollToLazyElement(scrollTargetId, { responseProperty, schemaAnchor })
   }
   // If there is no child element of the document specified and defaultOpenFirstTag is enabled, we expand the first tag
   else if (config.defaultOpenFirstTag) {
@@ -1756,7 +1782,7 @@ onBeforeMount(async () => {
     basePath.value === undefined &&
     window.location.hash
   ) {
-    const hash = decodeURIComponent(window.location.hash.slice(1))
+    const hash = getIdFromHash(window.location.href, undefined)
     // Only load documents that could be named in the link, plus the default document.
     const segments = new Set(hash.split('/'))
     const candidates = Object.keys(configList.value).filter(
@@ -1766,7 +1792,7 @@ onBeforeMount(async () => {
     )
     await Promise.all(candidates.map((slug) => ensureDocumentLoaded(slug)))
 
-    const responseProperty = getResponsePropertyFromUrl(
+    const responseProperty = getOperationPropertyFromUrl(
       new URL(window.location.href),
       isMultiDocument.value ? undefined : activeSlug.value,
     )
@@ -1779,6 +1805,7 @@ onBeforeMount(async () => {
       ],
       isMultiDocument.value,
       responseProperty?.operationId,
+      new URLSearchParams(window.location.search).has(SCHEMA_ANCHOR_PARAM),
     )
     inferredHashBasePath.value = prefix ? `#${prefix}` : undefined
 
@@ -1796,7 +1823,8 @@ onBeforeMount(async () => {
   await changeSelectedDocument(
     activeSlug.value,
     url && getIdFromUrl(url, basePath.value, slugPrefix),
-    url && getResponsePropertyFromUrl(url, slugPrefix),
+    url && getOperationPropertyFromUrl(url, slugPrefix),
+    url?.searchParams.has(SCHEMA_ANCHOR_PARAM),
   )
 
   // Warm up the remaining documents in the background so switching between them is instant
@@ -2161,15 +2189,21 @@ eventBus.on('toggle:nav-item', ({ id, open }) => {
   sidebarState.setExpanded(id, open ?? !sidebarState.isExpanded(id))
 })
 
-eventBus.on('copy-url:nav-item', ({ id, responseProperty }) => {
-  const url = makeUrlFromId(
-    id,
-    basePath.value,
-    isMultiDocument.value,
-    responseProperty,
-  )?.toString()
-  return url && copyToClipboard(url)
-})
+eventBus.on(
+  'copy-url:nav-item',
+  ({ id, requestBodyProperty, responseProperty, schemaAnchor }) => {
+    const url = makeUrlFromId(
+      id,
+      basePath.value,
+      isMultiDocument.value,
+      requestBodyProperty
+        ? { ...requestBodyProperty, requestBody: true }
+        : responseProperty,
+      schemaAnchor,
+    )?.toString()
+    return url && copyToClipboard(url)
+  },
+)
 
 // ---------------------------------------------------------------------------
 // History and scroll restoration
@@ -2183,7 +2217,8 @@ const handlePopState = (): void => {
   const id = getIdFromUrl(url, basePath.value, slugPrefix)
   if (id) {
     scrollToLazyElement(id, {
-      responseProperty: getResponsePropertyFromUrl(url, slugPrefix),
+      responseProperty: getOperationPropertyFromUrl(url, slugPrefix),
+      schemaAnchor: url.searchParams.has(SCHEMA_ANCHOR_PARAM),
     })
   }
 }
