@@ -1,5 +1,11 @@
 # @scalar/api-client
 
+## 3.31.2
+
+### Patch Changes
+
+- [#11466](https://github.com/scalar/scalar/pull/11466): Add built-in Japanese (`ja`) translations across API Reference, API Client, and schema blocks.
+
 ## 3.31.1
 
 ### Patch Changes

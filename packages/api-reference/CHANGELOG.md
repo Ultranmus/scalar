@@ -1,5 +1,16 @@
 # @scalar/api-reference
 
+## 1.88.0
+
+### Minor Changes
+
+- [#11469](https://github.com/scalar/scalar/pull/11469): Show OpenAPI response links and their parameter mappings in the response details. Open linked operations directly in API Reference when their targets are available.
+
+### Patch Changes
+
+- [#11466](https://github.com/scalar/scalar/pull/11466): Add built-in Japanese (`ja`) translations across API Reference, API Client, and schema blocks.
+- [#11460](https://github.com/scalar/scalar/pull/11460): Speed up AsyncAPI model and message schema adaptation by indexing component names.
+
 ## 1.87.1
 
 ### Patch Changes

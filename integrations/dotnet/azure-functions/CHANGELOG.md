@@ -1,5 +1,13 @@
 # @scalar/azure-functions
 
+## 1.4.5
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.0
+
+No changes in this release.
+
 ## 1.4.4
 
 ### Bundled API Reference

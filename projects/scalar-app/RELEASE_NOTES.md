@@ -9,6 +9,17 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.63 (2026-12-09)
+
+### Built-in Japanese (ja) translations added
+
+Scalar now ships Japanese as a built-in locale alongside the existing nine languages. Set `localization: { locale: 'ja' }` to display the API Reference and API Client in Japanese without needing to supply custom translation strings.
+
+- Japanese translations cover the API Reference (220 strings), API Client (298 strings), and schema blocks, matching the same coverage as other built-in locales.
+- Placeholders, HTTP terms, OAuth 2.0 flow names, and keyboard shortcuts remain in their standard Latin-script form.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1163)
+
 ## 1.1.62 (2026-12-08)
 
 ### Response field descriptions, faster large responses, and auth field fixes

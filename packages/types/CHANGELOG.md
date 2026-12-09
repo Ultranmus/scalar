@@ -1,5 +1,12 @@
 # @scalar/types
 
+## 0.35.1
+
+### Patch Changes
+
+- [#11466](https://github.com/scalar/scalar/pull/11466): Add built-in Japanese (`ja`) translations across API Reference, API Client, and schema blocks.
+- [#11469](https://github.com/scalar/scalar/pull/11469): Show OpenAPI response links and their parameter mappings in the response details. Open linked operations directly in API Reference when their targets are available.
+
 ## 0.35.0
 
 ### Minor Changes

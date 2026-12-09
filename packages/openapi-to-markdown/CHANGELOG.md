@@ -1,5 +1,11 @@
 # @scalar/openapi-to-markdown
 
+## 1.7.20
+
+### Patch Changes
+
+- [#11464](https://github.com/scalar/scalar/pull/11464): fix(openapi-to-markdown): render the external docs link of the API
+
 ## 1.7.19
 
 ### Patch Changes

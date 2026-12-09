@@ -1,5 +1,11 @@
 # @scalar/workspace-store
 
+## 0.79.5
+
+### Patch Changes
+
+- [#11469](https://github.com/scalar/scalar/pull/11469): Show OpenAPI response links and their parameter mappings in the response details. Open linked operations directly in API Reference when their targets are available.
+
 ## 0.79.4
 
 ### Patch Changes

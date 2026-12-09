@@ -9,6 +9,18 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.88.0 (2026-12-09)
+
+### OpenAPI response links, Japanese locale, and AsyncAPI performance improvements
+
+This release adds two long-requested features — OpenAPI response links and built-in Japanese translations — alongside a significant speed improvement for AsyncAPI documents with large numbers of models or messages.
+
+- Response details now show OpenAPI links and their parameter mappings, and selecting a linked operation navigates directly to it in the reference.
+- Japanese (`ja`) is now a built-in locale across API Reference, API Client, and schema blocks — no manual translation overrides needed.
+- AsyncAPI model and message schema adaptation is substantially faster, with up to 39× speedup on large documents thanks to indexed component lookups.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1880)
+
 ## 1.87.1 (2026-12-08)
 
 ### Operation block and faster large response rendering
