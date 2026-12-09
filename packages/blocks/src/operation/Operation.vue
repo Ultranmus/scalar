@@ -30,6 +30,7 @@ import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
 import {
   decodeSchemaAnchor,
+  encodeSchemaAnchorForUrl,
   findLegacySchemaAnchor,
   findAlternateSchemaAnchor,
   getOperationPropertyFromUrl,
@@ -196,7 +197,7 @@ const subscriptions = [
     'copy-url:nav-item',
     ({ id: targetId, requestBodyProperty, responseProperty, schemaAnchor }) => {
       const url = new URL(window.location.href)
-      url.hash = targetId
+      url.hash = schemaAnchor ? encodeSchemaAnchorForUrl(targetId) : targetId
       if (schemaAnchor) {
         url.searchParams.set(SCHEMA_ANCHOR_PARAM, '1')
       } else {
